@@ -1,0 +1,72 @@
+name: Build CleanYourTV APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Rebuild folders from flat file names
+        run: |
+          # Files uploaded flat are named like app__src__main__res__values__strings.xml: "__" stands for a folder.
+          for f in *__*; do
+            [ -f "$f" ] || continue
+            dest="${f//__//}"
+            mkdir -p "$(dirname "$dest")"
+            mv "$f" "$dest"
+          done
+
+      - name: Unpack ZIP if the project was uploaded as a ZIP
+        run: |
+          find . -maxdepth 2 -iname '*.zip' -not -path './.git/*' -print0 | sort -z | while IFS= read -r -d '' z; do
+            echo "Unpacking: $z"
+            unzip -q -o "$z" -d unpacked
+          done
+
+      - name: Find the Gradle project
+        run: |
+          GRADLEW=$(find . -name gradlew -type f -not -path './.git/*' | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "gradlew not found. Files in repo:"
+            find . -maxdepth 3 -not -path './.git/*' | head -50
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+          echo "Project folder: $(dirname "$GRADLEW")"
+
+      - name: Build release APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp "$(find "$PROJECT_DIR" -path '*outputs/apk/release/*.apk' | head -n 1)" dist/CleanYourTV-Clean.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CleanYourTV-Clean-APK
+          path: dist/CleanYourTV-Clean.apk
+          if-no-files-found: error
