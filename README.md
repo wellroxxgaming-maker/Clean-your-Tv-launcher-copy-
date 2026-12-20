@@ -1,2 +1,9 @@
-# Clean-your-Tv-launcher-copy-
-The original file is this ➡️https://github.com/gathin23/cleanyourtv This is made by leaving this file. If you want the original fire file, click on this link. I have made it by leaking unnecessary files and creating a very simple launcher. This live wallpaper can play any video on your system here.
+# CleanYourTV launcher (clean version)
+
+Based on CleanYourTV 3.7.0. Only the launcher is kept (`launcher/`).
+
+Added: chat pill next to Wi-Fi (Claude / Gemini in Chrome), live video wallpaper,
+Video Player, File Browser and Wallpaper tiles on Home.
+
+Build: push to GitHub, the Actions workflow `Build APK` makes the APK
+(Artifacts -> CleanYourTV-launcher).
